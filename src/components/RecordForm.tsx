@@ -182,7 +182,7 @@ export default function RecordForm({ inicial, categoria, onSave, onClose }: { in
                 </>
               )}
               <div className="field"><label>Nº da CAT</label><input className="input" value={f.cat} onChange={(e) => set("cat", e.target.value)} placeholder="NA" /></div>
-              <div className="field"><label>Trajeto</label><select className="select" value={f.trajeto} onChange={(e) => set("trajeto", e.target.value)}>{opts(["NÃO", "SIM"])}</select></div>
+              <div className="field"><label>Trajeto</label><select className="select" value={f.trajeto} onChange={(e) => set("trajeto", e.target.value)}>{opts(["NÃO", "SIM", "N/A"])}</select></div>
               <div className="field"><label>Comunicado EQTL</label><select className="select" value={f.comunicadoEqtl} onChange={(e) => set("comunicadoEqtl", e.target.value)}>{opts(["SIM", "NÃO"])}</select></div>
             </>
           )}
