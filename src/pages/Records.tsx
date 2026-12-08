@@ -260,7 +260,7 @@ export default function Records() {
 
           </>
         ) : (
-          "Somente administradores e registradores podem cadastrar, editar ou excluir registros. Você tem acesso de consulta."
+          "Você tem acesso de consulta: use os filtros e o botão Exportar para baixar os registros em Excel. Somente administradores podem cadastrar, editar ou excluir."
         )}
       </p>
 

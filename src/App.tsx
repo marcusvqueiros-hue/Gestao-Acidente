@@ -166,7 +166,7 @@ function Shell() {
         {page === "plano" && <Plano />}
         {page === "insights" && <Insights />}
         {page === "comparativo" && <Compare />}
-        {page === "registros" && admin && <Records />}
+        {page === "registros" && <Records />}
         {page === "usuarios" && admin && <Users />}
       </main>
     </div>

@@ -15,7 +15,7 @@ const ITENS: { id: Page; label: string; icon: typeof Activity; admin?: boolean }
   { id: "plano", label: "Plano de Ação", icon: ClipboardCheck },
   { id: "insights", label: "Insights", icon: Lightbulb },
   { id: "comparativo", label: "Comparativo", icon: Scale },
-  { id: "registros", label: "Registros", icon: ClipboardList, admin: true },
+  { id: "registros", label: "Registros", icon: ClipboardList },
   { id: "usuarios", label: "Usuários", icon: Users, admin: true },
 ];
 
