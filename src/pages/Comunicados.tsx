@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, ExternalLink, FileDown, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, FileDown, Search, Trash2, X } from "lucide-react";
 import { contar, fmtData } from "../lib/stats";
-import { fmtEnvio, numeroDe, useComunicados, type Comunicado } from "../lib/comunicados";
+import { useAuth } from "../lib/auth";
+import { apagarComunicado, fmtEnvio, numeroDe, useComunicados, type Comunicado } from "../lib/comunicados";
 import { Card, Empty, Rank, Toast, useTravaRolagem } from "../components/ui";
 
 const PAGE = 20;
@@ -36,7 +37,7 @@ function BotaoPdf({ c, aoFalhar, principal }: { c: Comunicado; aoFalhar: (m: str
   );
 }
 
-function Detalhe({ c, onClose, aoFalhar }: { c: Comunicado; onClose: () => void; aoFalhar: (m: string) => void }) {
+function Detalhe({ c, onClose, aoFalhar, aoApagar, apagando }: { c: Comunicado; onClose: () => void; aoFalhar: (m: string) => void; aoApagar?: () => void; apagando: boolean }) {
   useTravaRolagem();
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -75,7 +76,10 @@ function Detalhe({ c, onClose, aoFalhar }: { c: Comunicado; onClose: () => void;
           <div className="form-sec" style={{ marginBottom: 8 }}>Descrição do acidente</div>
           <div className="desc" style={{ overflowWrap: "anywhere" }}>{c.descricao}</div>
         </div>
-        <div className="modal-actions" style={{ marginTop: "auto" }}><BotaoPdf c={c} aoFalhar={aoFalhar} principal /></div>
+        <div className="modal-actions" style={{ marginTop: "auto" }}>
+          {aoApagar && <button className="btn danger" disabled={apagando} onClick={aoApagar}><Trash2 size={15} /> {apagando ? "Apagando…" : "Apagar"}</button>}
+          <BotaoPdf c={c} aoFalhar={aoFalhar} principal />
+        </div>
       </aside>
     </div>
   );
@@ -93,11 +97,25 @@ const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, 
 
 export default function Comunicados() {
   const { lista, carregando, erro, recarregar } = useComunicados();
+  const { admin } = useAuth();
+  const [apagando, setApagando] = useState("");
   const [f, setF] = useState<Filtros>(VAZIO);
   const [q, setQ] = useState("");
   const [pagina, setPagina] = useState(0);
   const [sel, setSel] = useState<Comunicado | null>(null);
   const [toast, setToast] = useState("");
+
+  async function apagar(c: Comunicado) {
+    if (!confirm(`Apagar o comunicado ${numeroDe(c)} (${c.colaborador_nome})? Essa ação não pode ser desfeita.`)) return;
+    setApagando(c.id);
+    const falha = await apagarComunicado(c.id);
+    if (!falha) {
+      setSel(null);
+      await recarregar();
+    }
+    setApagando("");
+    setToast(falha ?? "Comunicado apagado");
+  }
 
   const mudar = (m: Partial<Filtros>) => {
     setF((a) => ({ ...a, ...m }));
@@ -175,7 +193,7 @@ export default function Comunicados() {
             <>
               <div className="table-wrap">
                 <table>
-                  <thead><tr><th>Número</th><th>Data</th><th>Colaborador / equipe</th><th>Tipo</th><th>Gravidade</th><th>Comunicado por</th><th>PDF</th></tr></thead>
+                  <thead><tr><th>Número</th><th>Data</th><th>Colaborador / equipe</th><th>Tipo</th><th>Gravidade</th><th>Comunicado por</th><th>{admin ? "Ações" : "PDF"}</th></tr></thead>
                   <tbody>
                     {filtrados.slice(pg * PAGE, pg * PAGE + PAGE).map((c) => (
                       <tr key={c.id} className="click" tabIndex={0} onClick={() => setSel(c)} onKeyDown={(e) => e.key === "Enter" && setSel(c)}>
@@ -185,7 +203,16 @@ export default function Comunicados() {
                         <td>{c.tipo}</td>
                         <td><Gravidade g={c.gravidade} /></td>
                         <td className="clip" title={c.responsavel_nome}>{c.responsavel_nome}</td>
-                        <td><BotaoPdf c={c} aoFalhar={setToast} /></td>
+                        <td>
+                          <div style={{ display: "flex", gap: 6 }}>
+                            <BotaoPdf c={c} aoFalhar={setToast} />
+                            {admin && (
+                              <button className="btn danger" disabled={apagando === c.id} title="Apagar" aria-label={`Apagar comunicado ${numeroDe(c)}`} onKeyDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); apagar(c); }}>
+                                <Trash2 size={15} />
+                              </button>
+                            )}
+                          </div>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -209,7 +236,7 @@ export default function Comunicados() {
         </Card>
       </div>
 
-      {sel && <Detalhe c={sel} onClose={() => setSel(null)} aoFalhar={setToast} />}
+      {sel && <Detalhe c={sel} onClose={() => setSel(null)} aoFalhar={setToast} aoApagar={admin ? () => apagar(sel) : undefined} apagando={apagando === sel.id} />}
       {toast && <Toast msg={toast} onDone={() => setToast("")} />}
     </>
   );

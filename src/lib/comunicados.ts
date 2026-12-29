@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
 
-/** Comunicado enviado pelo formulário público (projeto comunicado-de-sinistros). Aqui é só leitura. */
+/** Comunicado enviado pelo formulário público (projeto comunicado-de-sinistros). Aqui se lê; administradores também apagam. */
 export interface Comunicado {
   id: string;
   numero: number;
@@ -39,6 +39,20 @@ async function carregar(): Promise<Comunicado[]> {
     if (error) throw error;
     saida.push(...((data ?? []) as Comunicado[]));
     if (!data || data.length < 1000) return saida;
+  }
+}
+
+/** Apaga pelo servidor, que confere se quem pede é administrador. Devolve a mensagem de erro, ou null. */
+export async function apagarComunicado(id: string): Promise<string | null> {
+  if (!supabase) return "Banco não configurado";
+  const { data } = await supabase.auth.getSession();
+  try {
+    const r = await fetch(`/api/comunicados?id=${encodeURIComponent(id)}`, { method: "DELETE", headers: { Authorization: `Bearer ${data.session?.access_token ?? ""}` } });
+    if (r.ok) return null;
+    const j = await r.json().catch(() => ({}));
+    return j.erro ?? `Falha na operação (${r.status})`;
+  } catch {
+    return "Sem conexão com o servidor.";
   }
 }
 
