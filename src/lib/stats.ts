@@ -20,11 +20,15 @@ export function contar<T>(items: T[], key: (r: T) => string) {
   return [...m.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
 }
 
+/** registros sem a lesão preenchida (a planilha de 2022 não traz essa coluna) */
+export const SEM_LESAO = "NÃO INFORMADO";
+
 export function porMes(regs: Registro[]) {
   return Array.from({ length: 12 }, (_, i) => {
     const doMes = regs.filter((r) => mesDe(r) === i + 1);
     const o: Record<string, number> = { mes: i + 1, total: doMes.length };
     for (const l of LESOES) o[l] = doMes.filter((r) => r.lesao === l).length;
+    o[SEM_LESAO] = o.total - LESOES.reduce((s, l) => s + o[l], 0);
     return o;
   });
 }

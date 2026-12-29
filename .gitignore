@@ -9,3 +9,4 @@ scripts/base.xlsx
 scripts/seed.json
 supabase/equipes-dados.sql
 supabase/plano-acao-dados.sql
+supabase/historico-dados.sql

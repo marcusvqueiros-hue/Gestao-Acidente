@@ -4,7 +4,7 @@ import { Moon, ShieldCheck, Sun, Sunrise, Users } from "lucide-react";
 import { ATIVOS, ativosDosAnos, inteiro } from "../lib/ativos";
 import { useData } from "../lib/store";
 import { aplicar, useFiltros, type ChaveFiltro } from "../lib/filters";
-import { contar, diasSemAfastamento, porMes, resumo } from "../lib/stats";
+import { contar, diasSemAfastamento, porMes, resumo, SEM_LESAO } from "../lib/stats";
 import { DIAS, LESOES, MESES } from "../types";
 import { diaDaSemana } from "../lib/parse";
 import { useTheme } from "../lib/theme";
@@ -85,6 +85,9 @@ export default function Dashboard({ compacto = false }: { compacto?: boolean }) 
 
   const ativos = ativosDosAnos(filtros.anos);
 
+  const semLesao = mensal.reduce((s, m) => s + Number(m[SEM_LESAO]), 0);
+  const series: string[] = semLesao ? [...LESOES, SEM_LESAO] : [...LESOES];
+
   const turnos = [
     { t: "MANHÃ", icon: <Sunrise size={24} /> },
     { t: "TARDE", icon: <Sun size={24} /> },
@@ -97,6 +100,7 @@ export default function Dashboard({ compacto = false }: { compacto?: boolean }) 
         <span>Total de eventos</span>
         <b>{k.total}</b>
         <small>{filtros.lesoes.length ? "clique para ver todos" : "no período filtrado"}</small>
+        {semLesao > 0 && <small>{semLesao} sem lesão informada</small>}
         {compacto && ativos.valor != null && <small>{inteiro(ativos.valor)} colaboradores ativos ({ativos.ano})</small>}
       </Card>
       <Card className="s2 kpi" onClick={pickLesao(["SEM AFASTAMENTO"])} active={selLesao("SEM AFASTAMENTO")} dim={dimLesao(["SEM AFASTAMENTO"])}>
@@ -154,12 +158,12 @@ export default function Dashboard({ compacto = false }: { compacto?: boolean }) 
             <div style={{ height: alt }}>
               <ResponsiveContainer>
                 <ComposedChart data={mensal} margin={{ top: 22, right: 6, left: 6, bottom: 0 }}>
-                  <defs>{LESOES.map((l) => <Grad key={l} id={`h-${l.replace(/ /g, "")}`} color={c.lesao[l]} />)}</defs>
+                  <defs>{series.map((l) => <Grad key={l} id={`h-${l.replace(/ /g, "")}`} color={c.lesao[l]} />)}</defs>
                   <CartesianGrid vertical={false} stroke={c.grid} strokeDasharray="3 5" />
                   <XAxis dataKey="nome" tick={mesTick} axisLine={false} tickLine={false} />
                   <YAxis hide domain={[0, "dataMax + 1"]} />
                   <Tooltip cursor={{ fill: c.cursor, radius: 8 }} content={<ChartTip />} />
-                  {LESOES.map((l) => (
+                  {series.map((l) => (
                     <Bar
                       key={l}
                       dataKey={l}
@@ -167,9 +171,9 @@ export default function Dashboard({ compacto = false }: { compacto?: boolean }) 
                       stackId="a"
                       fill={`url(#h-${l.replace(/ /g, "")})`}
                       maxBarSize={44}
-                      radius={l === "SEM AFASTAMENTO" ? [8, 8, 0, 0] : 0}
+                      radius={l === SEM_LESAO || (l === "SEM AFASTAMENTO" && !semLesao) ? [8, 8, 0, 0] : 0}
                       style={{ cursor: "pointer" }}
-                      onClick={() => toggle("lesoes", l)}
+                      onClick={() => l !== SEM_LESAO && toggle("lesoes", l)}
                     >
                       {mensal.map((m) => {
                         const dim = (filtros.meses.length > 0 && !filtros.meses.includes(m.mes)) || (filtros.lesoes.length > 0 && !filtros.lesoes.includes(l));
@@ -185,8 +189,8 @@ export default function Dashboard({ compacto = false }: { compacto?: boolean }) 
               </ResponsiveContainer>
             </div>
             <div className="legend">
-              {LESOES.map((l) => (
-                <button key={l} className={`leg-item ${filtros.lesoes.includes(l) ? "on" : ""}`} style={{ opacity: filtros.lesoes.length && !filtros.lesoes.includes(l) ? 0.4 : 1 }} onClick={() => toggle("lesoes", l)}>
+              {series.map((l) => (
+                <button key={l} className={`leg-item ${filtros.lesoes.includes(l) ? "on" : ""}`} style={{ opacity: filtros.lesoes.length && !filtros.lesoes.includes(l) ? 0.4 : 1 }} onClick={() => l !== SEM_LESAO && toggle("lesoes", l)}>
                   <i style={{ background: c.lesao[l] }} />
                   {l}
                 </button>
