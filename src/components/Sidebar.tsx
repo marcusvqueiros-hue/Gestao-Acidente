@@ -1,4 +1,4 @@
-import { Activity, ClipboardCheck, ClipboardList, Lightbulb, LayoutDashboard, LogOut, Scale, ShieldCheck, Users } from "lucide-react";
+import { Activity, ClipboardCheck, ClipboardList, Lightbulb, LayoutDashboard, LogOut, Megaphone, Scale, ShieldCheck, Users } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useFiltros } from "../lib/filters";
 import { BASES, GERENCIAS, MESES } from "../types";
@@ -6,7 +6,7 @@ import { listaCoordenadores } from "../lib/coordenacao";
 import { listaGerentes } from "../lib/equipes";
 import { Chips, Logo } from "./ui";
 
-export type Page = "painel" | "taxas" | "ndgs" | "plano" | "insights" | "comparativo" | "registros" | "usuarios";
+export type Page = "painel" | "taxas" | "ndgs" | "plano" | "insights" | "comparativo" | "registros" | "comunicados" | "usuarios";
 
 const ITENS: { id: Page; label: string; icon: typeof Activity; admin?: boolean }[] = [
   { id: "painel", label: "Painel", icon: LayoutDashboard },
@@ -16,6 +16,7 @@ const ITENS: { id: Page; label: string; icon: typeof Activity; admin?: boolean }
   { id: "insights", label: "Insights", icon: Lightbulb },
   { id: "comparativo", label: "Comparativo", icon: Scale },
   { id: "registros", label: "Registros", icon: ClipboardList },
+  { id: "comunicados", label: "Comunicados", icon: Megaphone },
   { id: "usuarios", label: "Usuários", icon: Users, admin: true },
 ];
 
