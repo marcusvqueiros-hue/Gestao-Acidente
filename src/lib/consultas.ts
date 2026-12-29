@@ -104,6 +104,17 @@ function diagnostico(d: Dataset, pedido: number) {
 
 const arred = (n: number | null) => (n == null ? null : Math.round(n * 100) / 100);
 
+/** números calculados pelo sistema, mostrados junto da recomendação para conferir o texto da IA */
+export function conferencia(x: any): string {
+  const casos = (x.casos_graves as string[]).map((c) => c.split(" | ").join(", "));
+  const tipos = Object.entries(x.por_caracteristica).slice(0, 3).map(([k, v]) => `${k}: ${v}`);
+  return [
+    `Conferência do sistema (${x.ano}): ${x.acidentes} sinistros · fatais: ${x.total_fatais} · com afastamento: ${x.total_com_afastamento}`,
+    casos.length ? `Casos graves: ${casos.join("; ")}` : "Nenhum caso grave registrado",
+    `Principais tipos: ${tipos.join("; ")}`,
+  ].join("\n");
+}
+
 export function consultar(d: Dataset, nome: string, a: Args): unknown {
   const ano = Number(a.ano) || new Date().getFullYear();
   if (nome === "consultar_sinistros") return sinistros(d, a);

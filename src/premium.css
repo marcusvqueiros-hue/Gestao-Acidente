@@ -194,3 +194,4 @@ tbody tr:hover td { background: color-mix(in srgb, var(--brand-soft) 55%, transp
 .chat-form .input { flex: 1; min-width: 0; }
 .chat-erro { color: var(--brand); font-size: 12px; margin: 0 0 8px; }
 .chat-nota { display: block; color: var(--muted); font-size: 11px; margin-top: 8px; }
+.chat-conf { display: block; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }

@@ -2,10 +2,10 @@ import { useRef, useState } from "react";
 import { MessageCircle, Send } from "lucide-react";
 import { useData } from "../lib/store";
 import { supabase } from "../lib/supabase";
-import { consultar } from "../lib/consultas";
+import { conferencia, consultar } from "../lib/consultas";
 import { Card } from "./ui";
 
-type Msg = { role: "user" | "assistant" | "tool"; content: string; tool_calls?: any[]; tool_call_id?: string };
+type Msg = { role: "user" | "assistant" | "tool"; content: string; tool_calls?: any[]; tool_call_id?: string; conferencia?: string };
 
 const EXEMPLOS = ["Qual base teve mais sinistros este ano?", "Compare 2025 e 2026 por gerência", "Como está a TFCA em relação à meta?", "Que ações priorizar em 2027 e por quê?"];
 
@@ -40,10 +40,11 @@ export default function Chat() {
     try {
       // só as últimas trocas vão junto, para caber no limite gratuito
       const mensagens: Msg[] = [...conversa.slice(-4), nova];
+      let base = "";
       for (let volta = 0; volta < 4; volta++) {
         const resposta = await chamar(mensagens);
         if (!resposta.tool_calls?.length) {
-          setConversa((c) => [...c, { role: "assistant", content: resposta.content || "Não consegui responder. Reformule a pergunta." }]);
+          setConversa((c) => [...c, { role: "assistant", content: resposta.content || "Não consegui responder. Reformule a pergunta.", conferencia: base }]);
           return;
         }
         mensagens.push(resposta);
@@ -51,6 +52,7 @@ export default function Chat() {
           let resultado: unknown;
           try {
             resultado = consultar(data, t.function.name, JSON.parse(t.function.arguments || "{}"));
+            if (t.function.name === "diagnostico_para_recomendacoes") base = conferencia(resultado);
           } catch {
             resultado = { erro: "argumentos inválidos" };
           }
@@ -80,7 +82,7 @@ export default function Chat() {
         </div>
       ) : (
         <div className="chat-msgs" aria-live="polite">
-          {conversa.map((m, i) => <p key={i} className={`chat-msg ${m.role}`}>{m.content.replace(/\*\*/g, "")}</p>)}
+          {conversa.map((m, i) => <p key={i} className={`chat-msg ${m.role}`}>{m.content.replace(/\*\*/g, "")}{m.conferencia && <small className="chat-conf">{m.conferencia}</small>}</p>)}
           {pensando && <p className="chat-msg assistant">Consultando os dados…</p>}
           <div ref={fim} />
         </div>
