@@ -65,7 +65,10 @@ function sinistros(d: Dataset, a: Args) {
 }
 
 /** quadro geral de um ano para embasar recomendações, em uma única consulta */
-function diagnostico(d: Dataset, ano: number) {
+function diagnostico(d: Dataset, pedido: number) {
+  // plano para um ano que ainda não tem registros parte do último ano com acidentes
+  const anos = d.registros.filter((r) => r.categoria === "acidente").map((r) => Number(r.data.slice(0, 4)));
+  const ano = anos.includes(pedido) || !anos.length ? pedido : Math.max(...anos);
   const doAno = (a: number) => d.registros.filter((r) => r.data.startsWith(String(a)));
   const regs = doAno(ano);
   const acidentes = regs.filter((r) => r.categoria === "acidente");
@@ -80,6 +83,7 @@ function diagnostico(d: Dataset, ano: number) {
   };
   return {
     ano,
+    ...(ano !== pedido ? { aviso: `${pedido} não tem registros; estes são os dados de ${ano}, base para o plano de ${pedido}` } : {}),
     acidentes: acidentes.length,
     incidentes_internos: regs.length - acidentes.length,
     mesmo_periodo_ano_anterior: anterior.length,
