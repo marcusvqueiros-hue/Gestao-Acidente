@@ -180,9 +180,11 @@ export default function Records() {
       GERÊNCIA: r.processo, BASE: r.base, CIDADE: r.cidade, SUPERVISOR: r.supervisor, COORDENADOR: coordenadorDe(r), GERENTE: gerenteDe(r), TIPO: r.tipo,
       CARACTERÍSTICA: r.caracteristica, DEFINIÇÃO: r.definicao, DESCRIÇÃO: r.descricao, ENVOLVIDOS: r.envolvidos,
       GRAVIDADE: r.gravidade, LESÃO: r.lesao, "DIAS PERDIDOS": r.diasPerdidos ?? "", "DIAS DEBITADOS": r.diasDebitados ?? "", CAT: r.cat, TRAJETO: r.trajeto,
+      // etapas do plano registradas junto do sinistro
+      ...Object.fromEntries((r.acoes ?? []).flatMap((a) => [[`ETAPA ${a.etapa} PRAZO`, a.prazo ? fmtData(a.prazo) : ""], [`ETAPA ${a.etapa} REALIZAÇÃO`, a.realizacao ? fmtData(a.realizacao) : ""], [`ETAPA ${a.etapa} STATUS`, a.status ?? ""]])),
     }));
     const wb = X.utils.book_new();
-    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(linhas), categoria === "acidente" ? "Sinistros" : "Incidentes");
+    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(linhas, { header: [...new Set(linhas.flatMap((l) => Object.keys(l)))] }), categoria === "acidente" ? "Sinistros" : "Incidentes");
     X.writeFile(wb, `registros-${categoria}-${new Date().toISOString().slice(0, 10)}.xlsx`);
   }
 

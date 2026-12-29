@@ -24,15 +24,23 @@ const CARACTERISTICA: Record<string, string> = {
   "QUEDA NO MESMO NÍVEL": "QUEDA NO MESMO NÍVEL (ESCORREGÃO E QUEDA, TROPEÇÃO)",
 };
 
-/** colunas (prazo, realização, status) das seis etapas do plano em cada formato */
-const ETAPAS_2022 = [["PRAZO", "REALIZAÇÃO", "STATUS"], ["PRAZO2", "REALIZAÇÃO3", "STATUS5"], ["PRAZO6", "REALIZAÇÃO7", "STATUS9"], ["PRAZO10", "REALIZAÇÃO11", "STATUS13"], ["PRAZO14", "REALIZAÇÃO15", "STATUS17"], ["PRAZO18", "REALIZAÇÃO19", "STATUS21"]];
-const ETAPAS_2023 = [1, 2, 3, 4, 5, 6].map((n) => [`${n}. PRAZO`, `${n}. REALIZAÇÃO`, `${n}. STATUS`]);
+/** colunas (prazo, realização, status) das etapas do plano em cada formato; a etapa 7 de 2023 tem início e fim */
+const ETAPAS_2022 = [["PRAZO", "REALIZAÇÃO", "STATUS"], ["PRAZO2", "REALIZAÇÃO3", "STATUS5"], ["PRAZO6", "REALIZAÇÃO7", "STATUS9"], ["PRAZO10", "REALIZAÇÃO11", "STATUS13"], ["PRAZO14", "REALIZAÇÃO15", "STATUS17"], ["PRAZO18", "REALIZAÇÃO19", "STATUS21"], ["PRAZO22", "REALIZAÇÃO23", "STATUS25"], ["PRAZO26", "REALIZAÇÃO27", "STATUS29"]];
+const ETAPAS_2023 = [
+  ...[1, 2, 3, 4, 5, 6].map((n) => [`${n}. PRAZO`, `${n}. REALIZAÇÃO`, `${n}. STATUS`]),
+  ["7. ÍNICIO", "7. FIM", ""],
+  ["", "8. REALIZAÇÃO", ""],
+];
 
 function etapas(o: Linha): Acao[] {
   const colunas = "1. PRAZO" in o ? ETAPAS_2023 : ETAPAS_2022;
   return colunas.flatMap(([p, r, s], i) => {
     const prazo = toISODate(o[p]);
-    return prazo ? [{ etapa: i + 1, prazo, realizacao: toISODate(o[r]), status: clean(o[s]) || undefined }] : [];
+    const realizacao = toISODate(o[r]);
+    // texto no lugar da data (ex.: "A programar data") é mantido como situação da etapa
+    const anotacao = realizacao ? "" : clean(o[r]);
+    const status = clean(o[s]) || anotacao || undefined;
+    return prazo || realizacao || anotacao ? [{ etapa: i + 1, prazo, realizacao, status }] : [];
   });
 }
 
@@ -41,6 +49,7 @@ function registro(o: Linha, i: number, categoria: Registro["categoria"]): Regist
   if (!data) return null;
   const original = clean(o["TIPO"]).toUpperCase();
   const acidente = categoria === "acidente";
+  const formulario = toISODate(o["FORM1"]);
   const processo = clean(o["PROCESSO"]).toUpperCase();
   return {
     // id estável: importar a mesma planilha de novo não duplica
@@ -56,7 +65,7 @@ function registro(o: Linha, i: number, categoria: Registro["categoria"]): Regist
     supervisor: clean(o["SUPERVISOR"]),
     tipo: !acidente ? original : original === "TRÂNSITO" || original === "TRAJETO" ? "SINIS. TRÂNSITO" : "TÍPICO",
     caracteristica: acidente ? (CARACTERISTICA[original] ?? original) : "",
-    definicao: acidente && original ? `Classificação na planilha de origem: ${original}` : "",
+    definicao: [acidente && original ? `Classificação na planilha de origem: ${original}` : "", formulario ? `Formulário de ${formulario.split("-").reverse().join("/")}` : ""].filter(Boolean).join(" · "),
     descricao: String(o["DESCRIÇÃO DO ACIDENTE"] ?? o["DESCRIÇÃO"] ?? "").trim(),
     envolvidos: "PRÓPRIOS",
     gravidade: clean(o["GRAVIDADE"]).toUpperCase(),
