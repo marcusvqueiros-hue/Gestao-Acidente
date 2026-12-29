@@ -181,3 +181,16 @@ tbody tr:hover td { background: color-mix(in srgb, var(--brand-soft) 55%, transp
 .insight-info { position: absolute; right: 12px; top: 14px; }
 .insight-info .info-btn { margin: 0; }
 .insight-seta { display: none; }
+
+/* chat em Insights */
+.card.chat { margin-bottom: 16px; }
+.chat-titulo { display: inline-flex; align-items: center; gap: 6px; }
+.chat-exemplos { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.chat-msgs { display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow-y: auto; margin-bottom: 12px; }
+.chat-msg { max-width: 80%; padding: 9px 13px; border-radius: 12px; white-space: pre-wrap; line-height: 1.5; margin: 0; }
+.chat-msg.user { align-self: flex-end; background: var(--brand-soft); }
+.chat-msg.assistant { align-self: flex-start; background: var(--bg); border: 1px solid var(--line); }
+.chat-form { display: flex; gap: 8px; }
+.chat-form .input { flex: 1; min-width: 0; }
+.chat-erro { color: var(--brand); font-size: 12px; margin: 0 0 8px; }
+.chat-nota { display: block; color: var(--muted); font-size: 11px; margin-top: 8px; }

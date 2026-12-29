@@ -10,6 +10,7 @@ import { sinistroDa } from "../lib/plano";
 import { X } from "lucide-react";
 import { COR_NIVEL, RECOMENDACAO, ROTULO_NIVEL, analisar, type Insight, type Nivel } from "../lib/insights";
 import { Grad } from "./Dashboard";
+import Chat from "../components/Chat";
 import Info, { type Ajuda } from "../components/Info";
 
 /** Explicações de cada bloco da tela: como ler e por que a informação importa para a decisão. */
@@ -187,6 +188,8 @@ export default function Insights() {
         <div className="grow" />
         <button className="btn" onClick={() => setAbertos(abertos.size ? new Set() : new Set(visiveis.map((i) => i.id)))}>{abertos.size ? "Recolher todos" : "Expandir todos"}</button>
       </div>
+
+      <Chat />
 
       <section className="insight-hero">
         <div className="insight-hero-ico"><Lightbulb size={26} /></div>
