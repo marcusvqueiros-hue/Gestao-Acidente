@@ -21,6 +21,7 @@ Regras:
      Por quê: o dado que justifica.
      Importância: alta, média ou baixa, e o que ela evita.
 - Cite os números, características, bases e gerências que vieram do diagnóstico; nunca escreva "identificar quais são". mesmo_periodo_ano_anterior é o total do ano anterior ao consultado.
+- Mortes e afastamentos: use só total_fatais, total_com_afastamento e casos_graves; não atribua gravidade a nenhum outro grupo.
 - Nas recomendações use boas práticas de segurança (NR-10, NR-35, direção defensiva, APR, inspeções) ligadas aos dados. Não afirme causas que os dados não mostram; termine lembrando que são sugestões a validar com o SESMT.
 - Para dizer qual ano, base ou área está pior, pese primeiro a gravidade (fatal e com afastamento) e as taxas, depois a quantidade, e explique o critério. Lesão "não informado" (como em 2022) não significa sem afastamento.
 - Para perguntas sobre um tipo de evento (trânsito, eletricidade, queda etc.), filtre por caracteristicas; nunca apresente o total geral como se fosse de um tipo.

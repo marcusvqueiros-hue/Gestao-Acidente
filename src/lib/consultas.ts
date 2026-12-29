@@ -89,8 +89,10 @@ function diagnostico(d: Dataset, pedido: number) {
     mesmo_periodo_ano_anterior: anterior.length,
     por_lesao: top(acidentes, "lesao"),
     por_caracteristica: top(acidentes, "caracteristica", 8),
-    graves_por_caracteristica: top(graves, "caracteristica"),
-    graves_por_gerencia: top(graves, "gerencia"),
+    total_fatais: graves.filter((r) => r.lesao === "FATAL").length,
+    total_com_afastamento: graves.filter((r) => r.lesao === "COM AFASTAMENTO").length,
+    // um a um, para a IA não somar nem misturar casos graves
+    casos_graves: graves.slice(0, 15).map((r) => [r.lesao, CAMPOS.caracteristica(r), r.processo, r.base, CAMPOS.mes(r)].join(" | ")),
     por_gerencia: top(acidentes, "gerencia"),
     por_base: top(acidentes, "base"),
     por_turno: top(acidentes, "turno"),
