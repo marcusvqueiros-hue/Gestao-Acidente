@@ -202,7 +202,7 @@ td.clip { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-spa
 /* ---------- responsive ---------- */
 @media (max-width: 1100px) {
   .s3, .s4, .s5 { grid-column: span 6; }
-  .s7, .s8, .s9 { grid-column: span 12; }
+  .s7, .s8, .s9, .s6.card-turnos { grid-column: span 12; }
   .s2 { grid-column: span 4; }
 }
 @media (max-width: 900px) {

@@ -44,6 +44,13 @@ export function resumo(regs: Registro[]) {
   };
 }
 
+/** Meses do período filtrado que já começaram (o mês atual conta); meses futuros ficam fora da média. */
+export function mesesDecorridos(anos: number[], meses: number[], hoje = new Date()) {
+  const ate = hoje.getFullYear() * 12 + hoje.getMonth() + 1;
+  const ms = meses.length ? meses : Array.from({ length: 12 }, (_, i) => i + 1);
+  return anos.reduce((s, a) => s + ms.filter((m) => a * 12 + m <= ate).length, 0);
+}
+
 /** Dias corridos desde o último evento com afastamento (ou fatal). */
 export function diasSemAfastamento(regs: Registro[], hoje = new Date()) {
   const datas = regs

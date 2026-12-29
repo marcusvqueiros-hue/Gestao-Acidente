@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import { Bar, Cell, CartesianGrid, ComposedChart, LabelList, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Moon, ShieldCheck, Sun, Sunrise, Users } from "lucide-react";
+import { CalendarDays, Moon, ShieldCheck, Sun, Sunrise, Users } from "lucide-react";
 import { ATIVOS, ativosDosAnos, inteiro } from "../lib/ativos";
 import { useData } from "../lib/store";
 import { aplicar, useFiltros, type ChaveFiltro } from "../lib/filters";
-import { contar, diasSemAfastamento, porMes, resumo, SEM_LESAO } from "../lib/stats";
+import { contar, diasSemAfastamento, fmtNum, mesesDecorridos, porMes, resumo, SEM_LESAO } from "../lib/stats";
 import { DIAS, LESOES, MESES } from "../types";
 import { diaDaSemana } from "../lib/parse";
 import { useTheme } from "../lib/theme";
@@ -85,6 +85,12 @@ export default function Dashboard({ compacto = false }: { compacto?: boolean }) 
 
   const ativos = ativosDosAnos(filtros.anos);
 
+  // média mensal: o mesmo total do primeiro cartão ÷ meses já decorridos do período (meses sem sinistro também contam)
+  const anosMedia = useMemo(() => (filtros.anos.length ? [...filtros.anos] : [...new Set(acidentes.map((r) => Number(r.data.slice(0, 4))))]).sort((a, b) => a - b), [acidentes, filtros.anos]);
+  const nMeses = mesesDecorridos(anosMedia, filtros.meses);
+  const media = nMeses ? fmtNum(k.total / nMeses, 1) : "—";
+  const periodoMedia = anosMedia.length > 2 && anosMedia[anosMedia.length - 1] - anosMedia[0] === anosMedia.length - 1 ? `${anosMedia[0]} a ${anosMedia[anosMedia.length - 1]}` : anosMedia.join(", ");
+
   const semLesao = mensal.reduce((s, m) => s + Number(m[SEM_LESAO]), 0);
   const series: string[] = semLesao ? [...LESOES, SEM_LESAO] : [...LESOES];
 
@@ -99,7 +105,7 @@ export default function Dashboard({ compacto = false }: { compacto?: boolean }) 
       <Card className="s2 kpi" onClick={limparLesao}>
         <span>Total de eventos</span>
         <b>{k.total}</b>
-        <small>{filtros.lesoes.length ? "clique para ver todos" : "no período filtrado"}</small>
+        <small>{compacto ? `média de ${media} por mês` : filtros.lesoes.length ? "clique para ver todos" : "no período filtrado"}</small>
         {semLesao > 0 && <small>{semLesao} sem lesão informada</small>}
         {compacto && ativos.valor != null && <small>{inteiro(ativos.valor)} colaboradores ativos ({ativos.ano})</small>}
       </Card>
@@ -125,7 +131,7 @@ export default function Dashboard({ compacto = false }: { compacto?: boolean }) 
         <small>{sem ? `desde ${sem.desde.split("-").reverse().join("/")}${escopo ? " · " + escopo : ""} · clique para ver os casos` : `nenhum afastamento registrado${escopo ? " em " + escopo : ""}`}</small>
       </Card>
 
-      <Card title="Eventos por turno" extra={ex("clique para filtrar · somente com turno informado")} className={compacto ? "s3" : "s9"}>
+      <Card title="Eventos por turno" extra={ex("clique para filtrar · somente com turno informado")} className={compacto ? "s3" : "s6 card-turnos"}>
         <div className="turnos">
           {turnos.map(({ t, icon }) => {
             const on = filtros.turnos.includes(t);
@@ -143,6 +149,13 @@ export default function Dashboard({ compacto = false }: { compacto?: boolean }) 
         </div>
       </Card>
 
+      {!compacto && (
+        <Card className="s3 kpi kpi-ativos">
+          <span><CalendarDays size={14} />Média de sinistros por mês</span>
+          <b>{media}</b>
+          <small>{nMeses ? `${k.total} sinistros em ${nMeses} ${nMeses === 1 ? "mês" : "meses"} · ${periodoMedia}` : "período ainda não iniciado"}</small>
+        </Card>
+      )}
       {!compacto && (
         <Card className="s3 kpi kpi-ativos">
           <span><Users size={14} />Colaboradores ativos</span>
