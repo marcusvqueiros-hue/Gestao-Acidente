@@ -136,8 +136,13 @@ export async function gravarTaxa(t: Taxa): Promise<string | null> {
 /** Substitui todo o conteúdo (usado ao importar a planilha). Não é atômico: se falhar no meio, importe de novo. */
 export async function substituirTudo(d: Dataset): Promise<string | null> {
   const c = db();
-  let r = await c.from("registros").delete().neq("id", "");
-  if (r.error) return mensagem(r.error);
+  // apaga só os anos presentes na planilha: o histórico dos demais anos é preservado
+  const anos = [...new Set(d.registros.map((x) => x.data.slice(0, 4)))];
+  let r;
+  for (const a of anos) {
+    r = await c.from("registros").delete().gte("data", `${a}-01-01`).lte("data", `${a}-12-31`);
+    if (r.error) return mensagem(r.error);
+  }
   for (let i = 0; i < d.registros.length; i += 300) {
     r = await c.from("registros").insert(d.registros.slice(i, i + 300).map(paraLinha));
     if (r.error) return mensagem(r.error);
@@ -147,6 +152,15 @@ export async function substituirTudo(d: Dataset): Promise<string | null> {
     if (r.error) return mensagem(r.error);
     r = await c.from("taxas").insert(d.taxas.map(taxaParaLinha));
     if (r.error) return mensagem(r.error);
+  }
+  return null;
+}
+
+/** Acrescenta registros sem apagar nem sobrescrever os que já existem. */
+export async function acrescentarRegistros(lista: Registro[]): Promise<string | null> {
+  for (let i = 0; i < lista.length; i += 300) {
+    const { error } = await db().from("registros").upsert(lista.slice(i, i + 300).map(paraLinha), { ignoreDuplicates: true });
+    if (error) return mensagem(error);
   }
   return null;
 }

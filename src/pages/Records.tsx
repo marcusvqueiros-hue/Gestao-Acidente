@@ -5,6 +5,7 @@ import { useAuth } from "../lib/auth";
 import { aplicar, useFiltros } from "../lib/filters";
 import { fmtData } from "../lib/stats";
 import { parseWorkbook } from "../lib/parse";
+import { parseHistorico } from "../lib/historico";
 import { gerenteDe, parseEquipes } from "../lib/equipes";
 import { colaboradorDe } from "../lib/colaboradores";
 import { coordenadorDe, NOMES_DAS_REGRAS } from "../lib/coordenacao";
@@ -80,7 +81,7 @@ function Detail({ r, registra, onClose, onEdit, onDelete }: { r: Registro; regis
 }
 
 export default function Records() {
-  const { data, addRegistro, updateRegistro, removeRegistro, replaceAll, setEquipes, carregando, nuvem } = useData();
+  const { data, addRegistro, updateRegistro, removeRegistro, replaceAll, addHistorico, setEquipes, carregando, nuvem } = useData();
   const { filtros } = useFiltros();
   const { admin, registra } = useAuth();
   const [categoria, setCategoria] = useState<Registro["categoria"]>("acidente");
@@ -135,10 +136,21 @@ export default function Records() {
   async function importar(f: File) {
     try {
       const X = await import("xlsx");
-      const ds = parseWorkbook(X, X.read(await f.arrayBuffer(), { type: "array" }));
+      const wb = X.read(await f.arrayBuffer(), { type: "array" });
+      const antigos = parseHistorico(X, wb);
+      if (antigos) {
+        if (!antigos.length) return setToast("Nenhum registro encontrado na planilha");
+        const nAc = antigos.filter((r) => r.categoria === "acidente").length;
+        const anos = [...new Set(antigos.map((r) => r.data.slice(0, 4)))].sort().join(" e ");
+        if (!confirm(`Acrescentar ${nAc} sinistros e ${antigos.length - nAc} incidentes internos de ${anos}? Nada do que já está na base será apagado.`)) return;
+        setToast("Importando… aguarde");
+        const erro = await addHistorico(antigos);
+        return setToast(erro ?? "Histórico acrescentado");
+      }
+      const ds = parseWorkbook(X, wb);
       if (!ds.registros.length) return setToast("Nenhum registro encontrado na planilha (aba BASE)");
       const ac = ds.registros.filter((r) => r.categoria === "acidente").length;
-      if (!confirm(`Substituir a base atual por ${ac} sinistros, ${ds.registros.length - ac} incidentes internos e ${ds.taxas.length} meses de taxas?`)) return;
+      if (!confirm(`Substituir os registros de ${[...new Set(ds.registros.map((r) => r.data.slice(0, 4)))].sort().join(", ")} por ${ac} sinistros, ${ds.registros.length - ac} incidentes internos e ${ds.taxas.length} meses de taxas?`)) return;
       setToast("Importando… aguarde");
       const erro = await replaceAll(ds.taxas.length ? ds : { ...ds, taxas: data.taxas });
       setToast(erro ?? "Base importada");

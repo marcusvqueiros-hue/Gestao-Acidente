@@ -5,7 +5,7 @@ import { useAuth } from "./auth";
 import { supabase } from "./supabase";
 import { definirEquipes } from "./equipes";
 import { definirColaboradores } from "./colaboradores";
-import { apagarAcao, apagarNdgs, apagarRegistro, carregarDataset, gravarAcoes, gravarNdgs, gravarConfig, gravarEquipes, gravarExposicao, gravarRegistro, gravarTaxa, substituirTudo } from "./db";
+import { apagarAcao, apagarNdgs, apagarRegistro, carregarDataset, gravarAcoes, gravarNdgs, gravarConfig, gravarEquipes, gravarExposicao, gravarRegistro, gravarTaxa, substituirTudo, acrescentarRegistros } from "./db";
 
 const KEY = "cgb.dataset.v1";
 const VAZIO = (): Dataset => ({ registros: [], taxas: [], exposicao: [], equipes: [], colaboradores: [], config: CONFIG_PADRAO, atualizadoEm: new Date().toISOString() });
@@ -45,6 +45,7 @@ interface DataCtx {
   setAcoes: (lista: AcaoPlano[]) => Resultado;
   removeAcao: (id: string) => Resultado;
   replaceAll: (d: Dataset) => Resultado;
+  addHistorico: (lista: Registro[]) => Resultado;
   recarregar: () => Promise<void>;
 }
 
@@ -263,6 +264,26 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [admin, nuvem],
   );
 
+  const addHistorico = useCallback(
+    async (lista: Registro[]): Resultado => {
+      if (!admin) return NEGADO;
+      if (nuvem) {
+        const e = await acrescentarRegistros(lista);
+        if (e) {
+          await recarregar();
+          return e;
+        }
+      }
+      setData((atual) => {
+        const jaTem = new Set(atual.registros.map((x) => x.id));
+        const registros = [...atual.registros, ...lista.filter((x) => !jaTem.has(x.id))].sort((a, b) => a.data.localeCompare(b.data));
+        return { ...atual, registros, atualizadoEm: agora() };
+      });
+      return null;
+    },
+    [admin, nuvem, recarregar],
+  );
+
   const replaceAll = useCallback(
     async (d: Dataset): Resultado => {
       if (!admin) return NEGADO;
@@ -273,15 +294,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
           return e;
         }
       }
-      setData((atual) => ({ ...d, exposicao: atual.exposicao, equipes: atual.equipes, colaboradores: atual.colaboradores, ndgs: atual.ndgs, acoes: atual.acoes, config: atual.config, atualizadoEm: agora() }));
+      const anos = new Set(d.registros.map((x) => x.data.slice(0, 4)));
+      setData((atual) => ({ ...d, registros: [...atual.registros.filter((x) => !anos.has(x.data.slice(0, 4))), ...d.registros].sort((a, b) => a.data.localeCompare(b.data)), exposicao: atual.exposicao, equipes: atual.equipes, colaboradores: atual.colaboradores, ndgs: atual.ndgs, acoes: atual.acoes, config: atual.config, atualizadoEm: agora() }));
       return null;
     },
     [admin, nuvem, recarregar],
   );
 
   const value = useMemo(
-    () => ({ data, carregando, erro, nuvem, addRegistro, updateRegistro, removeRegistro, setTaxa, setExposicao, setConfig, setEquipes, setNdgs, removeNdgs, setAcoes, removeAcao, replaceAll, recarregar }),
-    [data, carregando, erro, nuvem, addRegistro, updateRegistro, removeRegistro, setTaxa, setExposicao, setConfig, setEquipes, setNdgs, removeNdgs, setAcoes, removeAcao, replaceAll, recarregar],
+    () => ({ data, carregando, erro, nuvem, addRegistro, updateRegistro, removeRegistro, setTaxa, setExposicao, setConfig, setEquipes, setNdgs, removeNdgs, setAcoes, removeAcao, replaceAll, addHistorico, recarregar }),
+    [data, carregando, erro, nuvem, addRegistro, updateRegistro, removeRegistro, setTaxa, setExposicao, setConfig, setEquipes, setNdgs, removeNdgs, setAcoes, removeAcao, replaceAll, addHistorico, recarregar],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

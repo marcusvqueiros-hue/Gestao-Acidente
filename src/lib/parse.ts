@@ -5,14 +5,14 @@ import { DIAS } from "../types";
 
 type X = typeof XLSXNS;
 
-const PROCESSOS: Record<string, string> = {
+export const PROCESSOS: Record<string, string> = {
   ALMOXARIFADO: "ALMOX",
   ADMINISTRATIVO: "ADM",
   LOGISTICA: "LOG",
   "LOGÍSTICA": "LOG",
 };
 
-const clean = (v: unknown) => (v == null ? "" : String(v).replace(/\s+/g, " ").trim());
+export const clean = (v: unknown) => (v == null ? "" : String(v).replace(/\s+/g, " ").trim());
 
 export function toISODate(v: unknown): string | undefined {
   if (v == null || v === "") return undefined;
@@ -44,7 +44,7 @@ export const turnoDaHora = (hora?: string) => {
 
 type Row = (string | number | Date | null)[];
 
-function readTable(X: X, wb: XLSXNS.WorkBook, sheet: string, mustHave: string[]) {
+export function readTable(X: X, wb: XLSXNS.WorkBook, sheet: string, mustHave: string[]) {
   const ws = wb.Sheets[sheet];
   if (!ws) return [];
   const rows = X.utils.sheet_to_json<Row>(ws, { header: 1, defval: null, raw: true });
