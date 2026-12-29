@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Bar, Cell, CartesianGrid, ComposedChart, LabelList, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Moon, ShieldCheck, Sun, Sunrise } from "lucide-react";
+import { Moon, ShieldCheck, Sun, Sunrise, Users } from "lucide-react";
+import { ATIVOS, ativosDosAnos, inteiro } from "../lib/ativos";
 import { useData } from "../lib/store";
 import { aplicar, useFiltros, type ChaveFiltro } from "../lib/filters";
 import { contar, diasSemAfastamento, porMes, resumo } from "../lib/stats";
@@ -82,6 +83,8 @@ export default function Dashboard({ compacto = false }: { compacto?: boolean }) 
     );
   };
 
+  const ativos = ativosDosAnos(filtros.anos);
+
   const turnos = [
     { t: "MANHÃ", icon: <Sunrise size={24} /> },
     { t: "TARDE", icon: <Sun size={24} /> },
@@ -94,6 +97,7 @@ export default function Dashboard({ compacto = false }: { compacto?: boolean }) 
         <span>Total de eventos</span>
         <b>{k.total}</b>
         <small>{filtros.lesoes.length ? "clique para ver todos" : "no período filtrado"}</small>
+        {compacto && ativos.valor != null && <small>{inteiro(ativos.valor)} colaboradores ativos ({ativos.ano})</small>}
       </Card>
       <Card className="s2 kpi" onClick={pickLesao(["SEM AFASTAMENTO"])} active={selLesao("SEM AFASTAMENTO")} dim={dimLesao(["SEM AFASTAMENTO"])}>
         <span><i className="dot" style={{ background: c.lesao["SEM AFASTAMENTO"] }} />Sem afastamento</span>
@@ -117,7 +121,7 @@ export default function Dashboard({ compacto = false }: { compacto?: boolean }) 
         <small>{sem ? `desde ${sem.desde.split("-").reverse().join("/")}${escopo ? " · " + escopo : ""} · clique para ver os casos` : `nenhum afastamento registrado${escopo ? " em " + escopo : ""}`}</small>
       </Card>
 
-      <Card title="Eventos por turno" extra={ex("clique para filtrar · somente com turno informado")} className={compacto ? "s3" : "s12"}>
+      <Card title="Eventos por turno" extra={ex("clique para filtrar · somente com turno informado")} className={compacto ? "s3" : "s9"}>
         <div className="turnos">
           {turnos.map(({ t, icon }) => {
             const on = filtros.turnos.includes(t);
@@ -134,6 +138,15 @@ export default function Dashboard({ compacto = false }: { compacto?: boolean }) 
           })}
         </div>
       </Card>
+
+      {!compacto && (
+        <Card className="s3 kpi kpi-ativos">
+          <span><Users size={14} />Colaboradores ativos</span>
+          <b>{ativos.valor != null ? inteiro(ativos.valor) : "—"}</b>
+          <small>{ativos.valor != null ? `média de ${ativos.ano} · todo o grupo` : `sem número informado para ${ativos.ano}`}</small>
+          {ativos.outros.length > 0 && <small>{ativos.outros.map((a) => `${a}: ${inteiro(ATIVOS[a])}`).join(" · ")}</small>}
+        </Card>
+      )}
 
       <Card title="Histórico de sinistros" extra={ex("clique em uma barra ou mês")} className={compacto ? "s6" : "s8"}>
         {mensal.some((m) => m.total) ? (
