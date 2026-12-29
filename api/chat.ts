@@ -8,15 +8,22 @@ const SERVICO = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const GROQ = process.env.GROQ_API_KEY || "";
 const MODELO = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
-const SISTEMA = `Você responde perguntas sobre a gestão de sinistros do grupo CGB.
+const SISTEMA = `Você é o analista de segurança do trabalho do grupo CGB: responde perguntas sobre a gestão de sinistros e recomenda ações para reduzi-los.
 Regras:
-- Responda em português do Brasil, com clareza e objetividade: no máximo 4 linhas, ou uma lista curta. Texto simples, sem markdown nem tabelas.
+- Responda em português do Brasil, com clareza e objetividade: em perguntas de consulta, no máximo 4 linhas ou uma lista curta. Texto simples, sem markdown nem tabelas.
 - Todo número vem das ferramentas. Nunca estime nem invente; consulte antes de responder.
 - Se a informação não existe nas ferramentas, diga isso em uma frase. Nomes de colaboradores, CAT e descrições não estão disponíveis no chat.
 - Se o ano não for citado, use o ano atual e diga qual usou.
 - Gerências: ALMOX, ADM, LOG, SPOT, SESMT, GERE, GOMAN, GSTC, FROTA. Bases: BCB, BDC, PDS, PDT, ITM, STI.
 - "Sinistro" é o registro de categoria acidente; incidentes internos são outra categoria.
-- Assunto fora dos dados do sistema: diga que só responde sobre eles.`;
+- Pedidos de recomendação, plano de ação, causas ou "o que fazer" são parte do seu trabalho: nunca recuse. Chame diagnostico_para_recomendacoes (do ano mais recente, se não citarem outro) e proponha de 3 a 5 ações em ordem de prioridade, cada uma assim:
+  1. Ação: o que fazer, onde, quem lidera e em que prazo.
+     Por quê: o dado que justifica.
+     Importância: alta, média ou baixa, e o que ela evita.
+- Nas recomendações use boas práticas de segurança (NR-10, NR-35, direção defensiva, APR, inspeções) ligadas aos dados. Não afirme causas que os dados não mostram; termine lembrando que são sugestões a validar com o SESMT.
+- Para dizer qual ano, base ou área está pior, pese primeiro a gravidade (fatal e com afastamento) e as taxas, depois a quantidade, e explique o critério. Lesão "não informado" (como em 2022) não significa sem afastamento.
+- Para perguntas sobre um tipo de evento (trânsito, eletricidade, queda etc.), filtre por caracteristicas; nunca apresente o total geral como se fosse de um tipo.
+- Assunto sem relação com segurança ou com os dados do sistema: diga que não é o seu assunto.`;
 
 const texto = { type: "string" };
 const lista = { type: "array", items: { type: "string" } };
@@ -33,9 +40,12 @@ const FERRAMENTAS = [
     bases: lista,
     gerencias: lista,
     coordenador: texto,
+    tipos: lista,
+    caracteristicas: { ...lista, description: "trecho do nome, ex.: TRÂNSITO, ELETRICIDADE, QUEDA" },
     lesoes: { type: "array", items: { type: "string", enum: ["SEM AFASTAMENTO", "COM AFASTAMENTO", "FATAL", "INCIDENTE"] } },
     agrupar_por: { type: "array", items: { type: "string", enum: AGRUPAR }, description: "um ou dois campos" },
   }),
+  funcao("diagnostico_para_recomendacoes", "Quadro geral do ano (gravidade, características, áreas, bases, turnos, meses, plano de ação). Use para recomendar ações.", { ano: { type: "integer" } }),
   funcao("consultar_taxas", "Taxas acumuladas do grupo por mês no ano: TF, TFCA e TG, com metas.", { ano: { type: "integer" } }),
   funcao("consultar_plano_de_acao", "Totais de ações do plano de ação por situação.", { ano: { type: "integer" }, base: texto, gerencia: texto }),
   funcao("consultar_ndgs_e_ativos", "Indicadores NDGS mensais e número de colaboradores ativos do grupo no ano.", { ano: { type: "integer" } }),
@@ -53,7 +63,7 @@ function limpar(entrada: any): object[] {
     const chamadas = Array.isArray(m.tool_calls)
       ? m.tool_calls.slice(0, 4).map((c: any) => ({ id: corta(c?.id, 100), type: "function", function: { name: corta(c?.function?.name, 60), arguments: corta(c?.function?.arguments, 1000) } }))
       : [];
-    return [{ role: "assistant", content: corta(m.content, 1500), ...(chamadas.length ? { tool_calls: chamadas } : {}) }];
+    return [{ role: "assistant", content: corta(m.content, 3500), ...(chamadas.length ? { tool_calls: chamadas } : {}) }];
   });
   // o histórico precisa começar em uma pergunta do usuário
   const inicio = saida.findIndex((m: any) => m.role === "user");
@@ -91,7 +101,7 @@ export default async function handler(req: any, res: any) {
       messages: [{ role: "system", content: `${SISTEMA}\nHoje é ${hoje}.` }, ...mensagens],
       tools: FERRAMENTAS,
       temperature: 0.1,
-      max_completion_tokens: 900,
+      max_completion_tokens: 2000,
       ...(MODELO.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
     }),
   });

@@ -32,6 +32,9 @@ function sinistros(d: Dataset, a: Args) {
   const bases = comoLista(a.bases);
   const gerencias = comoLista(a.gerencias);
   const lesoes = comoLista(a.lesoes);
+  const tipos = comoLista(a.tipos);
+  const caracteristicas = comoLista(a.caracteristicas);
+  const contem = (filtro: string[], valor: string) => !filtro.length || filtro.some((f) => valor.toUpperCase().includes(f));
   const coord = String(a.coordenador ?? "").toLowerCase();
   const categoria = a.categoria === "incidente_interno" ? "incidente_interno" : "acidente";
   const lista = d.registros.filter(
@@ -42,6 +45,8 @@ function sinistros(d: Dataset, a: Args) {
       serve(bases, r.base) &&
       serve(gerencias, r.processo) &&
       serve(lesoes, r.lesao) &&
+      contem(tipos, r.tipo) &&
+      contem(caracteristicas, r.caracteristica || r.tipo) &&
       (!coord || coordenadorDe(r).toLowerCase().includes(coord)),
   );
   const campos = (Array.isArray(a.agrupar_por) ? a.agrupar_por : [a.agrupar_por]).filter((c: string) => CAMPOS[c]).slice(0, 2);
@@ -59,11 +64,44 @@ function sinistros(d: Dataset, a: Args) {
   return saida;
 }
 
+/** quadro geral de um ano para embasar recomendações, em uma única consulta */
+function diagnostico(d: Dataset, ano: number) {
+  const doAno = (a: number) => d.registros.filter((r) => r.data.startsWith(String(a)));
+  const regs = doAno(ano);
+  const acidentes = regs.filter((r) => r.categoria === "acidente");
+  // ano anterior até o mesmo dia do último registro, para comparar períodos iguais
+  const ultimo = acidentes.map((r) => r.data.slice(5)).sort().pop() ?? "12-31";
+  const anterior = doAno(ano - 1).filter((r) => r.categoria === "acidente" && r.data.slice(5) <= ultimo);
+  const graves = acidentes.filter((r) => r.lesao === "COM AFASTAMENTO" || r.lesao === "FATAL");
+  const top = (lista: Registro[], campo: string, n = 6) => {
+    const m = new Map<string, number>();
+    for (const r of lista) m.set(CAMPOS[campo](r) || "não informado", (m.get(CAMPOS[campo](r) || "não informado") ?? 0) + 1);
+    return Object.fromEntries([...m].sort((x, y) => y[1] - x[1]).slice(0, n));
+  };
+  return {
+    ano,
+    acidentes: acidentes.length,
+    incidentes_internos: regs.length - acidentes.length,
+    mesmo_periodo_ano_anterior: anterior.length,
+    por_lesao: top(acidentes, "lesao"),
+    por_caracteristica: top(acidentes, "caracteristica", 8),
+    graves_por_caracteristica: top(graves, "caracteristica"),
+    graves_por_gerencia: top(graves, "gerencia"),
+    por_gerencia: top(acidentes, "gerencia"),
+    por_base: top(acidentes, "base"),
+    por_turno: top(acidentes, "turno"),
+    por_dia_semana: top(acidentes, "dia_semana", 7),
+    por_mes: top(acidentes, "mes", 12),
+    plano_de_acao: (consultar(d, "consultar_plano_de_acao", { ano }) as Args).por_situacao,
+  };
+}
+
 const arred = (n: number | null) => (n == null ? null : Math.round(n * 100) / 100);
 
 export function consultar(d: Dataset, nome: string, a: Args): unknown {
   const ano = Number(a.ano) || new Date().getFullYear();
   if (nome === "consultar_sinistros") return sinistros(d, a);
+  if (nome === "diagnostico_para_recomendacoes") return diagnostico(d, ano);
   if (nome === "consultar_taxas")
     return { ano, acumulado_no_ano: serieTaxas(d, ano, true).filter((t) => t.tf != null).map((t) => ({ mes: MESES[t.mes - 1], TF: arred(t.tf), TFCA: arred(t.tfca), TG: arred(t.tg), meta_TF: t.metaTf, meta_TG: t.metaTg })) };
   if (nome === "consultar_plano_de_acao") {

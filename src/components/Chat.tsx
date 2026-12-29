@@ -7,7 +7,7 @@ import { Card } from "./ui";
 
 type Msg = { role: "user" | "assistant" | "tool"; content: string; tool_calls?: any[]; tool_call_id?: string };
 
-const EXEMPLOS = ["Qual base teve mais sinistros este ano?", "Compare 2025 e 2026 por gerência", "Como está a TFCA em relação à meta?"];
+const EXEMPLOS = ["Qual base teve mais sinistros este ano?", "Compare 2025 e 2026 por gerência", "Como está a TFCA em relação à meta?", "Que ações priorizar em 2027 e por quê?"];
 
 export default function Chat() {
   const { data } = useData();
@@ -80,7 +80,7 @@ export default function Chat() {
         </div>
       ) : (
         <div className="chat-msgs" aria-live="polite">
-          {conversa.map((m, i) => <p key={i} className={`chat-msg ${m.role}`}>{m.content}</p>)}
+          {conversa.map((m, i) => <p key={i} className={`chat-msg ${m.role}`}>{m.content.replace(/\*\*/g, "")}</p>)}
           {pensando && <p className="chat-msg assistant">Consultando os dados…</p>}
           <div ref={fim} />
         </div>
